@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Scroll-reveal animations with staggered timing
   const revealTargets = document.querySelectorAll(
-    ".section-header, .service-card, .why-content, .promise-box, .process-step, .contact-info, .quote-form"
+    ".section-header, .service-card, .why-content, .promise-box, .process-step, .gallery-item, .contact-info, .quote-form"
   );
 
   revealTargets.forEach((el, index) => {
@@ -164,4 +164,186 @@ document.addEventListener("DOMContentLoaded", () => {
       window.open(waUrl, "_blank", "noopener,noreferrer");
     });
   }
+
+  // --- Photo & Video Gallery Filtering ---
+  const filterBtns = document.querySelectorAll(".gallery-filters .filter-btn");
+  const categoryGroups = Array.from(document.querySelectorAll(".gallery-category-group"));
+  const galleryItems = Array.from(document.querySelectorAll(".gallery-item"));
+
+  const getVisibleItems = () => galleryItems.filter((item) => {
+    const parentGroup = item.closest(".gallery-category-group");
+    const groupVisible = !parentGroup || !parentGroup.classList.contains("is-filtered-out");
+    const itemVisible = !item.classList.contains("is-filtered-out");
+    return groupVisible && itemVisible;
+  });
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const filter = btn.getAttribute("data-filter");
+
+      filterBtns.forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+
+      categoryGroups.forEach((group) => {
+        const groupCat = group.getAttribute("data-category-group");
+        if (filter === "all" || filter === "video" || groupCat === filter) {
+          group.classList.remove("is-filtered-out");
+        } else {
+          group.classList.add("is-filtered-out");
+        }
+      });
+
+      galleryItems.forEach((item) => {
+        const categories = (item.getAttribute("data-category") || "").split(" ");
+        if (filter === "all") {
+          item.classList.remove("is-filtered-out");
+        } else if (filter === "video") {
+          if (categories.includes("video")) {
+            item.classList.remove("is-filtered-out");
+          } else {
+            item.classList.add("is-filtered-out");
+          }
+        } else {
+          if (categories.includes(filter)) {
+            item.classList.remove("is-filtered-out");
+          } else {
+            item.classList.add("is-filtered-out");
+          }
+        }
+      });
+    });
+  });
+
+  // --- Gallery Lightbox Modal ---
+  const lightboxModal = document.getElementById("lightbox-modal");
+  const lightboxBackdrop = document.getElementById("lightbox-backdrop");
+  const lightboxClose = document.getElementById("lightbox-close");
+  const lightboxPrev = document.getElementById("lightbox-prev");
+  const lightboxNext = document.getElementById("lightbox-next");
+  const mediaContainer = document.getElementById("lightbox-media-container");
+  const lightboxCategory = document.getElementById("lightbox-category");
+  const lightboxTitle = document.getElementById("lightbox-title");
+  const lightboxLocation = document.getElementById("lightbox-location");
+  const lightboxDesc = document.getElementById("lightbox-desc");
+  const lightboxQuoteBtn = document.getElementById("lightbox-quote-btn");
+
+  let currentIndex = 0;
+
+  const renderLightboxItem = (item) => {
+    if (!item) return;
+    const type = item.getAttribute("data-type");
+    const title = item.getAttribute("data-title") || "";
+    const location = item.getAttribute("data-location") || "";
+    const desc = item.getAttribute("data-desc") || "";
+    const category = item.querySelector(".gallery-badge")?.textContent || "";
+    const videoSrc = item.getAttribute("data-video-src");
+
+    if (lightboxTitle) lightboxTitle.textContent = title;
+    if (lightboxLocation) lightboxLocation.textContent = location;
+    if (lightboxDesc) lightboxDesc.textContent = desc;
+    if (lightboxCategory) lightboxCategory.textContent = category;
+
+    if (lightboxQuoteBtn) {
+      lightboxQuoteBtn.addEventListener("click", () => {
+        closeLightbox();
+        const serviceSelect = document.getElementById("service-type");
+        if (serviceSelect && category) {
+          const matchOption = Array.from(serviceSelect.options).find(
+            (opt) => opt.value.toLowerCase().includes(category.toLowerCase().split(" ")[0])
+          );
+          if (matchOption) serviceSelect.value = matchOption.value;
+        }
+      });
+    }
+
+    if (!mediaContainer) return;
+    mediaContainer.innerHTML = "";
+
+    if (type === "video" && videoSrc) {
+      const videoEl = document.createElement("video");
+      videoEl.src = videoSrc;
+      videoEl.controls = true;
+      videoEl.autoplay = true;
+      videoEl.playsInline = true;
+      videoEl.className = "lightbox-video-player";
+      mediaContainer.appendChild(videoEl);
+    } else {
+      const thumbArt = item.querySelector(".thumb-art");
+      if (thumbArt) {
+        const clonedArt = thumbArt.cloneNode(true);
+        clonedArt.classList.add("lightbox-cloned-art");
+        mediaContainer.appendChild(clonedArt);
+      }
+    }
+  };
+
+  const openLightbox = (item) => {
+    const visible = getVisibleItems();
+    currentIndex = visible.indexOf(item);
+    if (currentIndex === -1) currentIndex = 0;
+
+    renderLightboxItem(visible[currentIndex]);
+    if (lightboxModal) {
+      lightboxModal.classList.add("active");
+      lightboxModal.setAttribute("aria-hidden", "false");
+      document.body.classList.add("lightbox-open");
+    }
+  };
+
+  const closeLightbox = () => {
+    if (!lightboxModal) return;
+    lightboxModal.classList.remove("active");
+    lightboxModal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("lightbox-open");
+    if (mediaContainer) {
+      const video = mediaContainer.querySelector("video");
+      if (video) video.pause();
+      mediaContainer.innerHTML = "";
+    }
+  };
+
+  const navigateLightbox = (direction) => {
+    const visible = getVisibleItems();
+    if (visible.length === 0) return;
+
+    if (direction === "next") {
+      currentIndex = (currentIndex + 1) % visible.length;
+    } else {
+      currentIndex = (currentIndex - 1 + visible.length) % visible.length;
+    }
+    renderLightboxItem(visible[currentIndex]);
+  };
+
+  // Attach click events to gallery items
+  galleryItems.forEach((item) => {
+    const viewBtn = item.querySelector(".view-btn");
+    const playTrigger = item.querySelector(".play-trigger");
+    const thumb = item.querySelector(".gallery-thumb");
+
+    [viewBtn, playTrigger, thumb].forEach((el) => {
+      if (el) {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openLightbox(item);
+        });
+      }
+    });
+  });
+
+  if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
+  if (lightboxBackdrop) lightboxBackdrop.addEventListener("click", closeLightbox);
+  if (lightboxNext) lightboxNext.addEventListener("click", () => navigateLightbox("next"));
+  if (lightboxPrev) lightboxPrev.addEventListener("click", () => navigateLightbox("prev"));
+
+  document.addEventListener("keydown", (e) => {
+    if (!lightboxModal || !lightboxModal.classList.contains("active")) return;
+    if (e.key === "Escape") closeLightbox();
+    if (e.key === "ArrowRight") navigateLightbox("next");
+    if (e.key === "ArrowLeft") navigateLightbox("prev");
+  });
 });
+
