@@ -128,12 +128,12 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // WhatsApp quote submission
+  // Email quote submission (to ezecelestin42@gmail.com)
   const quoteForm = document.getElementById("quote-form");
   const formStatus = document.getElementById("form-status");
 
   if (quoteForm && formStatus) {
-    quoteForm.addEventListener("submit", (event) => {
+    quoteForm.addEventListener("submit", async (event) => {
       event.preventDefault();
 
       const name = document.getElementById("client-name")?.value.trim() || "";
@@ -143,25 +143,45 @@ document.addEventListener("DOMContentLoaded", () => {
       const details = document.getElementById("project-details")?.value.trim() || "";
 
       if (!name || !phone || !location || !details) {
+        formStatus.classList.remove("success");
         formStatus.classList.add("error");
         formStatus.textContent = "Please fill in your name, phone number, location, and project details.";
         return;
       }
 
-      formStatus.classList.remove("error");
-      const message = [
-        "Hello MECCON RESOURCES LTD, I would like to request a quote.",
-        "",
-        `Name: ${name}`,
-        `Phone: ${phone}`,
-        `Location: ${location}`,
-        `Service: ${service}`,
-        `Project Details: ${details}`,
-      ].join("\n");
+      formStatus.classList.remove("error", "success");
+      formStatus.textContent = "Sending your message to ezecelestin42@gmail.com...";
 
-      const waUrl = `https://wa.me/2348038774133?text=${encodeURIComponent(message)}`;
-      formStatus.textContent = "Opening WhatsApp with your project inquiry...";
-      window.open(waUrl, "_blank", "noopener,noreferrer");
+      try {
+        const response = await fetch("https://formsubmit.co/ajax/ezecelestin42@gmail.com", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+          },
+          body: JSON.stringify({
+            _subject: `New Quote Inquiry from ${name} - MECCON RESOURCES LTD`,
+            _template: "table",
+            "Client Name": name,
+            "Phone / WhatsApp": phone,
+            "Project Location": location,
+            "Service Requested": service,
+            "Project Details": details,
+          }),
+        });
+
+        if (response.ok) {
+          formStatus.classList.add("success");
+          formStatus.textContent = "Thank you! Your message has been sent directly to ezecelestin42@gmail.com. We will get back to you shortly.";
+          quoteForm.reset();
+        } else {
+          throw new Error("Form submission error");
+        }
+      } catch (err) {
+        console.error("Email send error:", err);
+        formStatus.classList.add("error");
+        formStatus.textContent = "Unable to send email automatically. Please call or WhatsApp us at 0803 877 4133.";
+      }
     });
   }
 

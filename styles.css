@@ -1190,6 +1190,18 @@ a {
 
 .form-status.error {
   color: #dc2626;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.5rem;
+}
+
+.form-status.success {
+  color: #15803d;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.5rem;
 }
 
 /* Black Architectural Footer */
