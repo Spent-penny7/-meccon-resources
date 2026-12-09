@@ -271,6 +271,16 @@ document.addEventListener("DOMContentLoaded", () => {
       videoEl.playsInline = true;
       videoEl.className = "lightbox-video-player";
       mediaContainer.appendChild(videoEl);
+
+      const playPromise = videoEl.play();
+      if (playPromise !== undefined) {
+        playPromise.catch((err) => {
+          // Fallback if browser blocks unmuted autoplay
+          console.warn("Autoplay fallback:", err);
+          videoEl.muted = true;
+          videoEl.play().catch(() => {});
+        });
+      }
     } else {
       const thumbArt = item.querySelector(".thumb-art");
       if (thumbArt) {
