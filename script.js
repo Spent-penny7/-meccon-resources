@@ -180,7 +180,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (err) {
         console.error("Email send error:", err);
         formStatus.classList.add("error");
-        formStatus.textContent = "Unable to send email automatically. Please call or WhatsApp us at 0803 877 4133.";
+        formStatus.textContent = "Unable to send email automatically. Please call or WhatsApp us at 0901 174 7719.";
       }
     });
   }
